@@ -417,6 +417,37 @@ LEGENDA_PADRAO = "Ossss \U0001F44A"
 # recurso, pra post sem .legenda e sem .description.
 HASHTAGS_PADRAO = "#jiujitsu #bjj #grappling #martialarts #oss"
 MAX_HASHTAGS = 5
+PERFIS_REMOVIDOS_DA_LEGENDA = {"assassinsapparel", "leglockassassins", "leglock_library"}
+NOMES_EM_HASHTAGS = {perfil.replace("_", "") for perfil in PERFIS_REMOVIDOS_DA_LEGENDA}
+MARCACAO_NA_LEGENDA = re.compile(
+    r"(?<!\w)(?:🔘\ufe0f?[ \t]*)?(?:@(?P<perfil>[\w.]+)|#(?P<hashtag>\w+))(?:[ \t]*\\+)?"
+)
+
+
+def remover_perfis_da_legenda(texto):
+    """Remove as menções escolhidas e as hashtags que contêm seus nomes."""
+    def substituir(marcacao):
+        perfil = marcacao["perfil"]
+        if perfil is not None:
+            nome = perfil.rstrip(".")
+            if nome.casefold() in PERFIS_REMOVIDOS_DA_LEGENDA:
+                return perfil[len(nome):]
+        else:
+            hashtag = marcacao["hashtag"].casefold().replace("_", "")
+            if any(nome in hashtag for nome in NOMES_EM_HASHTAGS):
+                return ""
+        return marcacao[0]
+
+    linhas = []
+    for linha in texto.split("\n"):
+        limpa = MARCACAO_NA_LEGENDA.sub(substituir, linha)
+        if limpa != linha:
+            if not limpa.strip(" \t\r🔘\ufe0f\\/|.,:;–—-•·"):
+                continue
+            limpa = re.sub(r"[ \t]+", " ", limpa).strip()
+            limpa = re.sub(r" (?=[.,!?;:](?: |$))", "", limpa)
+        linhas.append(limpa)
+    return "\n".join(linhas).strip()
 
 
 def limitar_hashtags(texto, maximo):
@@ -428,7 +459,7 @@ def limitar_hashtags(texto, maximo):
         vistas += 1
         return m.group(0) if vistas <= maximo else ""
 
-    texto = re.sub(r"#[\w]+", _sub, texto)
+    texto = re.sub(r"#[\w]+", _sub, remover_perfis_da_legenda(texto))
     # limpa espacos/linhas que sobraram onde as hashtags foram removidas
     texto = re.sub(r"[ \t]+", " ", texto)
     texto = re.sub(r"\n{3,}", "\n\n", texto)
@@ -447,16 +478,16 @@ def remover_rotulo_de_credito(texto):
 
 def gerar_legenda_bilingue(texto):
     """Nunca derruba o post: se a traducao falhar, usa a legenda original."""
+    texto = remover_perfis_da_legenda(remover_rotulo_de_credito(texto))
     try:
         return _gerar_legenda_bilingue(texto)
     except Exception as e:
         print(f"AVISO: legenda bilingue falhou ({e}); usando a legenda original.")
-        return limitar_hashtags(remover_rotulo_de_credito(texto), MAX_HASHTAGS)
+        return limitar_hashtags(texto, MAX_HASHTAGS)
 
 
 def _gerar_legenda_bilingue(texto):
     """Traduz a legenda e mantém um rodapé compartilhado pelas duas versões."""
-    texto = remover_rotulo_de_credito(texto)
     tokens = r"(?<!\w)(?:@[\w.]+|#[\w]+)"
     corpo = re.sub(tokens, "", texto).strip()
     if not any(letra.isalpha() for letra in corpo):
@@ -485,8 +516,8 @@ def _gerar_legenda_bilingue(texto):
     if not m:
         raise ValueError(f"resposta da IA sem JSON: {bruto[:200]!r}")
     traducoes = json.loads(m.group(0))
-    pt = re.sub(tokens, "", remover_rotulo_de_credito(traducoes["pt"])).strip()
-    en = re.sub(tokens, "", remover_rotulo_de_credito(traducoes["en"])).strip()
+    pt = re.sub(tokens, "", remover_perfis_da_legenda(remover_rotulo_de_credito(traducoes["pt"]))).strip()
+    en = re.sub(tokens, "", remover_perfis_da_legenda(remover_rotulo_de_credito(traducoes["en"]))).strip()
     if not pt or not en:
         raise ValueError("Tradução incompleta da legenda BJJ")
 
@@ -494,7 +525,7 @@ def _gerar_legenda_bilingue(texto):
     creditos = [item for item in mencoes if item.startswith("@")]
     tags = [item for item in mencoes if item.startswith("#")]
     if not tags:
-        tags = list(dict.fromkeys(re.findall(r"#[\w]+", traducoes["hashtags"])))
+        tags = list(dict.fromkeys(re.findall(r"#[\w]+", remover_perfis_da_legenda(traducoes["hashtags"]))))
     legenda = f"🇧🇷 {pt}\n\n\n🇺🇸 {en}"
     if creditos:
         legenda += "\n\n" + " ".join(creditos)
@@ -507,6 +538,7 @@ def _gerar_legenda_bilingue(texto):
 
 def gerar_legenda(nome_arquivo, legenda_original=None):
     # Sem legenda original: não chama a IA, usa o padrão fixo.
+    legenda_original = remover_perfis_da_legenda(legenda_original or "")
     if not legenda_original:
         return f"{LEGENDA_PADRAO}\n\n{HASHTAGS_PADRAO}"
 
@@ -923,7 +955,7 @@ def main(drive, somente_prioridade=False):
             bruto = drive.files().get_media(fileId=grupo["pronta"]["id"]).execute()
             texto = bruto.decode("utf-8", errors="ignore").strip()
             if texto:
-                legenda = limitar_hashtags(texto, MAX_HASHTAGS)
+                legenda = limitar_hashtags(texto, MAX_HASHTAGS) or None
                 print("Legenda: arquivo .legenda (gerada a partir do vídeo)")
         except Exception as e:
             print(f"AVISO: não consegui ler o .legenda ({e}); usando o caminho normal.")
@@ -934,12 +966,13 @@ def main(drive, somente_prioridade=False):
         legenda_original = None
         if grupo["desc"]:
             bruto = drive.files().get_media(fileId=grupo["desc"]["id"]).execute()
-            legenda_original = bruto.decode("utf-8", errors="ignore")
+            legenda_original = remover_perfis_da_legenda(bruto.decode("utf-8", errors="ignore"))
         if LEGENDA_BILINGUE and legenda_original and legenda_original.strip():
             legenda = gerar_legenda_bilingue(legenda_original)
         else:
             legenda = gerar_legenda(conteudo[0]["name"], legenda_original)
 
+    legenda = remover_perfis_da_legenda(legenda)
     primeiro_url, primeiro_is_video = None, None
 
     if is_carrossel:

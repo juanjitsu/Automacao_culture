@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   post:
-    if: github.event_name == 'workflow_dispatch' || vars.LEGLOCKS_AUTO_POST == 'true'
+    if: github.event_name == 'workflow_dispatch' || (vars.LEGLOCKS_AUTO_POST || 'true') == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

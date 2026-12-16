@@ -17,6 +17,8 @@ Configure os secrets deste repositório no GitHub Actions.
 | `GDRIVE_POSTED_FOLDER_ID` | ID da pasta `Leglocks_postados` |
 | `ANTHROPIC_API_KEY` | Chave que gera a legenda bilíngue |
 
-Execute o workflow no modo `verificar` para checar a conta e as pastas. O modo `publicar_um` publica um Reel da fila. Confirme a chegada do primeiro convite no `@bjj_creative`. Para iniciar os horários programados, defina a variável de repositório `LEGLOCKS_AUTO_POST` como `true`.
+O agendamento está ativo por padrão. A variável de repositório `LEGLOCKS_AUTO_POST` com valor `false` pausa os horários programados. Use `verificar` para checar a conta e as pastas e `publicar_um` para publicar um Reel da fila sob demanda.
+
+Este publicador remove da legenda as menções a `@assassinsapparel`, `@leglockassassins` e `@leglock_library`. As hashtags que contêm esses nomes também são removidas, incluindo versões com e sem sublinhados.
 
 Se houver um `ranking_reels_leglock.json` na fila, o publicador prioriza os Reels com mais visualizações registradas e usa as curtidas para os Reels sem contagem de visualizações. Os comentários servem de desempate. Cada chave é um shortcode. Cada valor pode conter `views`, `likes` e `comments`.
