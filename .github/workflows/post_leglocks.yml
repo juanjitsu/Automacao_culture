@@ -1,6 +1,9 @@
 name: Instagram Auto Post (Leglocks)
 
 on:
+  push:
+    tags:
+      - 'leglocks-auto-*'
   schedule:
     - cron: "7 10 * * *"     # 07:07 BRT / 02:07 LA
     - cron: "43 11 * * *"    # 08:43 BRT / 03:43 LA
@@ -30,7 +33,12 @@ concurrency:
 
 jobs:
   post:
-    if: github.event_name != 'schedule' || (vars.LEGLOCKS_AUTO_POST || 'true') == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      ((vars.LEGLOCKS_AUTO_POST || 'true') == 'true' &&
+      ((github.event_name == 'push' && github.event.created &&
+      (vars.LEGLOCKS_SCHEDULER || 'windows') == 'windows') ||
+      (github.event_name == 'schedule' && vars.LEGLOCKS_SCHEDULER == 'github')))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -60,7 +68,7 @@ jobs:
           REPOST_TO_STORY_ON_PUBLISH: "false"
           FORCAR_POST: "true"
           MAX_POR_EXECUCAO: "1"
-          MODO: ${{ github.event_name == 'schedule' && 'publicar_um' || inputs.modo }}
+          MODO: ${{ github.event_name != 'workflow_dispatch' && 'publicar_um' || inputs.modo }}
         run: |
           if [ "$MODO" = verificar ]; then
             python instagram_auto_post.py --verificar

@@ -17,7 +17,9 @@ Configure os secrets deste repositório no GitHub Actions.
 | `GDRIVE_POSTED_FOLDER_ID` | ID da pasta `Leglocks_postados` |
 | `ANTHROPIC_API_KEY` | Chave que gera a legenda bilíngue |
 
-O agendamento está ativo por padrão. A variável de repositório `LEGLOCKS_AUTO_POST` com valor `false` pausa os horários programados. Use `verificar` para checar a conta e as pastas e `publicar_um` para publicar um Reel da fila sob demanda.
+O Agendador de Tarefas do Windows chama `disparar_leglocks.ps1` nos horários UTC do workflow. O PC precisa estar disponível para enviar uma tag por horário ao GitHub. O GitHub Actions usa essa tag para publicar um Reel. O mesmo horário gera sempre a mesma tag, o que evita criar outro disparo ao repetir a tarefa.
+
+A variável de repositório `LEGLOCKS_AUTO_POST` com valor `false` pausa os disparos automáticos. `LEGLOCKS_SCHEDULER=github` seleciona o cron nativo e `LEGLOCKS_SCHEDULER=windows` seleciona o Agendador de Tarefas. Use `verificar` para checar a conta e as pastas e `publicar_um` para publicar um Reel da fila sob demanda.
 
 Este publicador remove da legenda as menções a `@assassinsapparel`, `@leglockassassins` e `@leglock_library`. As hashtags que contêm esses nomes também são removidas, incluindo versões com e sem sublinhados.
 
