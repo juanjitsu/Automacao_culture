@@ -1012,7 +1012,8 @@ def main(drive, somente_prioridade=False):
                                                cover_url)
         aguardar_processamento(container_id, descricao=item["name"])
 
-    anotar_publicacao(drive, principal, ig_estado_publicacao="pendente", ig_container_id=container_id)
+    anotar_publicacao(drive, principal, ig_estado_publicacao="pendente", ig_container_id=container_id,
+                      ig_github_event=os.environ.get("GITHUB_EVENT_NAME", "local"))
     try:
         resultado = publicar(container_id)
     except requests.HTTPError as erro:
