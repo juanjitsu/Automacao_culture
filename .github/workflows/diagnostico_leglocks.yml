@@ -1,0 +1,85 @@
+name: Diagnóstico temporário do agendamento Leglocks
+
+on:
+  push:
+    branches: [codex/verificar-disparo-leglocks]
+    paths: [.github/workflows/diagnostico_leglocks.yml]
+
+permissions:
+  actions: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet google-auth requests
+      - name: Consultar o estado e o histórico do workflow
+        env:
+          TOKEN_REPOSITORIO: ${{ github.token }}
+          BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
+          PUBLICACAO_AUTOMATICA: ${{ (vars.LEGLOCKS_AUTO_POST || 'true') == 'true' }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GDRIVE_POSTED_FOLDER_ID: ${{ secrets.GDRIVE_POSTED_FOLDER_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          import requests
+          from google.auth.transport.requests import AuthorizedSession
+          from google.oauth2 import service_account
+
+          if os.environ['GITHUB_REPOSITORY'].lower() != 'juanjitsu/automacao_culture':
+              raise SystemExit('Use este diagnóstico no repositório do Leglocks.')
+
+          workflow = 'https://api.github.com/repos/juanjitsu/Automacao_culture/actions/workflows/post_leglocks.yml'
+          headers = {'Authorization': 'Bearer ' + os.environ['TOKEN_REPOSITORIO'],
+                     'Accept': 'application/vnd.github+json'}
+          estado = requests.get(workflow, headers=headers, timeout=20)
+          agenda = requests.get(workflow + '/runs', headers=headers,
+                                params={'event': 'push', 'per_page': 12}, timeout=20)
+          geral = requests.get(workflow + '/runs', headers=headers,
+                               params={'per_page': 12}, timeout=20)
+          detalhes = estado.json() if estado.ok else {}
+          agendadas = agenda.json() if agenda.ok else {}
+          ultima = next(iter(agendadas.get('workflow_runs', [])), {})
+          eventos = [r['event'] for r in geral.json()['workflow_runs']] if geral.ok else []
+          resumo = {
+              'leglock_diag_run': os.environ['GITHUB_RUN_ID'],
+              'leglock_diag_sha': os.environ['GITHUB_SHA'],
+              'leglock_diag_estado': detalhes.get('state', f'HTTP {estado.status_code}'),
+              'leglock_diag_hora_github': estado.headers.get('Date', ''),
+              'leglock_diag_padroes': os.environ.get('BRANCH_PADRAO', ''),
+              'leglock_diag_habilitado': os.environ['PUBLICACAO_AUTOMATICA'],
+              'leglock_diag_agendadas': str(agendadas.get('total_count', f'HTTP {agenda.status_code}')),
+              'leglock_diag_ultimo_cron': ultima.get('created_at') or 'nenhuma',
+              'leglock_diag_ultimo_run': str(ultima.get('id') or 'nenhum'),
+              'leglock_diag_ultimo_head': ultima.get('head_sha') or 'nenhum',
+              'leglock_diag_ultimo_ref': ultima.get('head_branch') or 'nenhum',
+              'leglock_diag_ultimo_status': ultima.get('conclusion') or ultima.get('status') or 'nenhum',
+              'leglock_diag_eventos': ','.join(eventos) or f'HTTP {geral.status_code}',
+          }
+
+          chave = json.loads(os.environ['GDRIVE_SERVICE_ACCOUNT_JSON'].strip().lstrip('\ufeff'))
+          conta = service_account.Credentials.from_service_account_info(
+              chave, scopes=['https://www.googleapis.com/auth/drive'])
+          destino = 'https://www.googleapis.com/drive/v3/files/' + os.environ['GDRIVE_POSTED_FOLDER_ID']
+          with AuthorizedSession(conta) as api:
+              pasta = api.get(destino, params={'fields': 'name,mimeType,appProperties'}, timeout=20)
+              pasta.raise_for_status()
+              info = pasta.json()
+              if info['name'] != 'Leglocks_postados' or info['mimeType'] != 'application/vnd.google-apps.folder':
+                  raise SystemExit('A pasta de destino precisa ser Leglocks_postados.')
+              props = {**(info.get('appProperties') or {}), **resumo}
+              gravado = api.patch(destino, params={'fields': 'id'},
+                                   json={'appProperties': props}, timeout=20)
+              gravado.raise_for_status()
+          print(json.dumps(resumo))
+          PY
+# Follow-up after the 10:42 California schedule.
+# Final check after allowing time for the event to arrive.
+# Final status check for the direct 10:53 schedule.
