@@ -1,0 +1,22 @@
+# Automação do @leglocks_
+
+Publicador independente baseado no workflow de feed do BJJ do commit `7a328bb`. Usa os mesmos dez horários e publica um Reel por execução. O convite de colaboração para `@bjj_creative` é enviado na criação do Reel. O convite precisa ser aceito no perfil convidado para a publicação aparecer nas duas contas.
+
+O Drive recebe o MP4, a capa `.thumb.jpg` e a legenda original `.description` em `Leglocks_fila`. O publicador espera o trio e arquiva o grupo em `Leglocks_postados` após a confirmação da Meta. Uma falha com resultado incerto fica identificada no Drive para evitar publicar o mesmo Reel outra vez. A legenda usa o mesmo formato bilíngue do BJJ quando a tradução está disponível.
+
+## Configuração
+
+Configure os secrets deste repositório no GitHub Actions.
+
+| Secret | Valor |
+| --- | --- |
+| `IG_USER_ID` | ID profissional do `@leglocks_` no app da Meta |
+| `IG_ACCESS_TOKEN` | Token do `@leglocks_` para Instagram Login com permissão de publicação |
+| `GDRIVE_SERVICE_ACCOUNT_JSON` | JSON da conta de serviço com acesso de Editor às duas pastas Leglock |
+| `GDRIVE_FOLDER_ID` | ID da pasta `Leglocks_fila` |
+| `GDRIVE_POSTED_FOLDER_ID` | ID da pasta `Leglocks_postados` |
+| `ANTHROPIC_API_KEY` | Chave que gera a legenda bilíngue |
+
+Execute o workflow no modo `verificar` para checar a conta e as pastas. O modo `publicar_um` publica um Reel da fila. Confirme a chegada do primeiro convite no `@bjj_creative`. Para iniciar os horários programados, defina a variável de repositório `LEGLOCKS_AUTO_POST` como `true`.
+
+Se houver um `ranking_reels_leglock.json` na fila, o publicador prioriza os Reels com mais visualizações registradas e usa as curtidas para os Reels sem contagem de visualizações. Cada chave é um shortcode. Cada valor pode conter `views`, `likes` e `comments`.
