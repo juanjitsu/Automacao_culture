@@ -1,6 +1,17 @@
 name: Instagram Auto Post (Leglocks)
 
 on:
+  schedule:
+    - cron: "7 10 * * *"     # 07:07 BRT / 02:07 LA
+    - cron: "43 11 * * *"    # 08:43 BRT / 03:43 LA
+    - cron: "19 13 * * *"    # 10:19 BRT / 05:19 LA
+    - cron: "56 14 * * *"    # 11:56 BRT / 06:56 LA
+    - cron: "34 16 * * *"    # 13:34 BRT / 08:34 LA
+    - cron: "11 18 * * *"    # 15:11 BRT / 10:11 LA
+    - cron: "53 18 * * *"    # 15:53 BRT / 10:53 LA
+    - cron: "23 21 * * *"    # 18:23 BRT / 13:23 LA
+    - cron: "4 23 * * *"     # 20:04 BRT / 15:04 LA
+    - cron: "38 0 * * *"     # 21:38 BRT / 16:38 LA
   workflow_dispatch:
     inputs:
       modo:
@@ -10,24 +21,6 @@ on:
         options:
           - verificar
           - publicar_um
-  workflow_call:
-    inputs:
-      modo:
-        type: string
-        default: verificar
-    secrets:
-      GDRIVE_SERVICE_ACCOUNT_JSON:
-        required: true
-      GDRIVE_FOLDER_ID:
-        required: true
-      GDRIVE_POSTED_FOLDER_ID:
-        required: true
-      IG_USER_ID:
-        required: true
-      IG_ACCESS_TOKEN:
-        required: true
-      ANTHROPIC_API_KEY:
-        required: false
 
 permissions:
   contents: read
@@ -37,6 +30,7 @@ concurrency:
 
 jobs:
   post:
+    if: github.event_name != 'schedule' || (vars.LEGLOCKS_AUTO_POST || 'true') == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -66,7 +60,7 @@ jobs:
           REPOST_TO_STORY_ON_PUBLISH: "false"
           FORCAR_POST: "true"
           MAX_POR_EXECUCAO: "1"
-          MODO: ${{ inputs.modo }}
+          MODO: ${{ github.event_name == 'schedule' && 'publicar_um' || inputs.modo }}
         run: |
           if [ "$MODO" = verificar ]; then
             python instagram_auto_post.py --verificar
