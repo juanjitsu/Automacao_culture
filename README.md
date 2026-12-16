@@ -19,4 +19,4 @@ Configure os secrets deste repositório no GitHub Actions.
 
 Execute o workflow no modo `verificar` para checar a conta e as pastas. O modo `publicar_um` publica um Reel da fila. Confirme a chegada do primeiro convite no `@bjj_creative`. Para iniciar os horários programados, defina a variável de repositório `LEGLOCKS_AUTO_POST` como `true`.
 
-Se houver um `ranking_reels_leglock.json` na fila, o publicador prioriza os Reels com mais visualizações registradas e usa as curtidas para os Reels sem contagem de visualizações. Cada chave é um shortcode. Cada valor pode conter `views`, `likes` e `comments`.
+Se houver um `ranking_reels_leglock.json` na fila, o publicador prioriza os Reels com mais visualizações registradas e usa as curtidas para os Reels sem contagem de visualizações. Os comentários servem de desempate. Cada chave é um shortcode. Cada valor pode conter `views`, `likes` e `comments`.

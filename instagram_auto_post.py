@@ -110,11 +110,9 @@ def desempenho_por_grupo(arquivos, ranking):
         _, _, codigo = base.partition("_")
         dados = ranking.get(codigo)
         if isinstance(dados, dict):
-            views = dados.get("views")
-            likes = dados.get("likes")
-            return (views if type(views) is int and views >= 0 else -1,
-                    likes if type(likes) is int and likes >= 0 else -1)
-    return (-1, -1)
+            valores = (dados.get(campo) for campo in ("views", "likes", "comments"))
+            return tuple(valor if type(valor) is int and valor >= 0 else -1 for valor in valores)
+    return (-1, -1, -1)
 
 
 def extrair_perfil(nome_arquivo):
@@ -278,7 +276,7 @@ def get_next_group(drive):
     else:
         ranking = carregar_ranking(drive, files)
         avaliados = {p: desempenho_por_grupo(arqs, ranking) for p, arqs in grupos.items()}
-        com_metricas = {p: metricas for p, metricas in avaliados.items() if metricas != (-1, -1)}
+        com_metricas = {p: metricas for p, metricas in avaliados.items() if metricas[:2] != (-1, -1)}
         if com_metricas:
             prefixo_escolhido = max(com_metricas, key=lambda p: (*com_metricas[p], -int(p)))
             print(f"Grupo {prefixo_escolhido} selecionado pelo ranking de Reels.")
