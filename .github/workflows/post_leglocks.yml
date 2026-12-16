@@ -2,7 +2,6 @@ name: Instagram Auto Post (Leglocks)
 
 on:
   schedule:
-    - cron: "5 16 16 12 *"  # Teste de 16/12/2026, 08:05 LA
     - cron: "7 10 * * *"     # 07:07 BRT / 02:07 LA
     - cron: "43 11 * * *"    # 08:43 BRT / 03:43 LA
     - cron: "19 13 * * *"    # 10:19 BRT / 05:19 LA
@@ -62,11 +61,7 @@ jobs:
           FORCAR_POST: "true"
           MAX_POR_EXECUCAO: "1"
           MODO: ${{ inputs.modo }}
-          CRON_EXECUCAO: ${{ github.event.schedule }}
         run: |
-          if [ "$CRON_EXECUCAO" = '5 16 16 12 *' ] && [ "$(date -u +%F)" != '2026-12-16' ]; then
-            exit 0
-          fi
           if [ "$MODO" = verificar ]; then
             python instagram_auto_post.py --verificar
           else
