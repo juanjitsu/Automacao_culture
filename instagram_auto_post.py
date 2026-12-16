@@ -20,6 +20,7 @@ import time
 import datetime
 import requests
 from googleapiclient.discovery import build
+from google.auth.exceptions import GoogleAuthError
 from google.oauth2 import service_account
 import anthropic
 
@@ -58,9 +59,23 @@ GRAPH_VERSION = "v27.0"
 
 # ---------- GOOGLE DRIVE ----------
 def get_drive_service():
-    creds = service_account.Credentials.from_service_account_info(
-        json.loads(os.environ["GDRIVE_SERVICE_ACCOUNT_JSON"]), scopes=SCOPES
-    )
+    conteudo = os.environ.get("GDRIVE_SERVICE_ACCOUNT_JSON", "").strip().lstrip("\ufeff").strip()
+    if not conteudo:
+        raise SystemExit("Preencha o secret GDRIVE_SERVICE_ACCOUNT_JSON com o conteúdo do arquivo JSON da conta de serviço.")
+    try:
+        credencial = json.loads(conteudo)
+    except json.JSONDecodeError:
+        raise SystemExit("GDRIVE_SERVICE_ACCOUNT_JSON está inválido. Cole o conteúdo completo do arquivo JSON, de { até }.") from None
+
+    campos = ("client_email", "private_key", "token_uri")
+    if (not isinstance(credencial, dict) or credencial.get("type") != "service_account"
+            or any(not isinstance(credencial.get(campo), str) or not credencial[campo].strip()
+                   for campo in campos)):
+        raise SystemExit("GDRIVE_SERVICE_ACCOUNT_JSON deve conter a credencial completa da conta de serviço do Google Drive.")
+    try:
+        creds = service_account.Credentials.from_service_account_info(credencial, scopes=SCOPES)
+    except (GoogleAuthError, ValueError):
+        raise SystemExit("A chave de GDRIVE_SERVICE_ACCOUNT_JSON está inválida. Cole o JSON original da conta de serviço.") from None
     return build("drive", "v3", credentials=creds)
 
 
