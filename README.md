@@ -24,3 +24,17 @@ A variável de repositório `LEGLOCKS_AUTO_POST` com valor `false` pausa os disp
 Este publicador remove da legenda as menções a `@assassinsapparel`, `@leglockassassins` e `@leglock_library`. As hashtags que contêm esses nomes também são removidas, incluindo versões com e sem sublinhados.
 
 Se houver um `ranking_reels_leglock.json` na fila, o publicador prioriza os Reels com mais visualizações registradas e usa as curtidas para os Reels sem contagem de visualizações. Os comentários servem de desempate. Cada chave é um shortcode. Cada valor pode conter `views`, `likes` e `comments`.
+
+## No Gi Culture (`@nogiplanet`)
+
+O workflow `.github/workflows/post_nogi.yml` publica a fila `nogiplanet_fila` no perfil `@nogiplanet` com a mesma lógica do Leglock. Ele não mexe no workflow do Leglock. Os secrets são separados:
+
+| Secret | Valor |
+| --- | --- |
+| `NOGI_IG_USER_ID` | ID profissional do `@nogiplanet` no app da Meta |
+| `NOGI_IG_ACCESS_TOKEN` | Token do `@nogiplanet` com permissão de publicação |
+| `NOGI_GDRIVE_SERVICE_ACCOUNT_JSON` | JSON da conta de serviço com acesso de Editor às duas pastas do No Gi |
+| `NOGI_GDRIVE_FOLDER_ID` | ID da pasta `nogiplanet_fila` |
+| `NOGI_GDRIVE_POSTED_FOLDER_ID` | ID da pasta `nogiplanet_postados` |
+
+`ANTHROPIC_API_KEY` é o mesmo secret do Leglock. A variável `NOGI_AUTO_POST=false` pausa os disparos automáticos. A variável `NOGI_COLABORADOR_IG` define o perfil convidado para colaboração; se estiver vazia, o post sai sem convite.

@@ -30,10 +30,12 @@ GDRIVE_POSTED_FOLDER_ID = os.environ["GDRIVE_POSTED_FOLDER_ID"]  # ID da pasta '
 IG_USER_ID = os.environ["IG_USER_ID"]
 IG_ACCESS_TOKEN = os.environ["IG_ACCESS_TOKEN"]
 ANTHROPIC_API_KEY = os.environ["ANTHROPIC_API_KEY"]
-PERFIL_DESTINO = "leglocks_"
-COLABORADOR = "bjj_creative"
-PASTA_FILA = "Leglocks_fila"
-PASTA_POSTADOS = "Leglocks_postados"
+# Padroes = Leglocks. Outro perfil sobrescreve estes valores pelo workflow (ex.: No Gi).
+PERFIL_DESTINO = os.environ.get("PERFIL_DESTINO", "leglocks_")
+ROTULO_CONTA = os.environ.get("ROTULO_CONTA", "Leglock")
+COLABORADOR = os.environ.get("COLABORADOR_IG", "bjj_creative").strip().lstrip("@")
+PASTA_FILA = os.environ.get("PASTA_FILA_DRIVE", "Leglocks_fila")
+PASTA_POSTADOS = os.environ.get("PASTA_POSTADOS_DRIVE", "Leglocks_postados")
 ARQUIVO_RANKING = "ranking_reels_leglock.json"
 
 # Permite reaproveitar este mesmo script para outras contas/nichos sem duplicar código.
@@ -81,9 +83,9 @@ def get_drive_service():
 
 def validar_destino(drive):
     if not IG_USER_ID.isdigit() or not IG_ACCESS_TOKEN:
-        raise ValueError("Configure IG_USER_ID e IG_ACCESS_TOKEN do @leglocks_.")
+        raise ValueError(f"Configure IG_USER_ID e IG_ACCESS_TOKEN do @{PERFIL_DESTINO}.")
     if not GDRIVE_FOLDER_ID or not GDRIVE_POSTED_FOLDER_ID or GDRIVE_FOLDER_ID == GDRIVE_POSTED_FOLDER_ID:
-        raise ValueError("Configure os IDs das duas pastas do Drive do Leglock.")
+        raise ValueError(f"Configure os IDs das duas pastas do Drive do {ROTULO_CONTA}.")
     for pasta_id, nome in ((GDRIVE_FOLDER_ID, PASTA_FILA), (GDRIVE_POSTED_FOLDER_ID, PASTA_POSTADOS)):
         pasta = drive.files().get(fileId=pasta_id, fields="name,mimeType,capabilities(canAddChildren)").execute()
         if pasta["name"] != nome or pasta["mimeType"] != "application/vnd.google-apps.folder":
@@ -99,7 +101,7 @@ def validar_destino(drive):
         r.raise_for_status()
     if r.json().get("username", "").lower() != PERFIL_DESTINO:
         raise ValueError(f"O token e o ID devem pertencer ao perfil @{PERFIL_DESTINO}.")
-    print(f"Conta @{PERFIL_DESTINO} e pastas do Leglock verificadas.")
+    print(f"Conta @{PERFIL_DESTINO} e pastas do {ROTULO_CONTA} verificadas.")
 
 
 def carregar_ranking(drive, arquivos):
@@ -112,7 +114,7 @@ def carregar_ranking(drive, arquivos):
             raise ValueError("formato incorreto")
         return dados
     except Exception as erro:
-        print(f"AVISO: ranking do Leglock indisponível ({erro}).")
+        print(f"AVISO: ranking do {ROTULO_CONTA} indisponível ({erro}).")
         return {}
 
 
@@ -620,7 +622,7 @@ def criar_container_simples(media_url, caption, is_video, cover_url=None):
     payload = {
         "caption": caption,
         "access_token": IG_ACCESS_TOKEN,
-        "collaborators": json.dumps([COLABORADOR]),
+        **({"collaborators": json.dumps([COLABORADOR])} if COLABORADOR else {}),
     }
     if is_video:
         payload["media_type"] = "REELS"
@@ -663,7 +665,7 @@ def criar_container_carrossel(children_ids, caption):
         "children": ",".join(children_ids),
         "caption": caption,
         "access_token": IG_ACCESS_TOKEN,
-        "collaborators": json.dumps([COLABORADOR]),
+        **({"collaborators": json.dumps([COLABORADOR])} if COLABORADOR else {}),
     }
     return chamar_graph(endpoint, payload, "container pai do carrossel")
 
@@ -1030,7 +1032,7 @@ def main(drive, somente_prioridade=False):
     media_id = str(resultado["id"])
     anotar_publicacao(drive, principal, ig_estado_publicacao="publicado", ig_media_id=media_id,
                       ig_postado_em=datetime.datetime.now(datetime.timezone.utc).isoformat())
-    print(f"Publicado com sucesso: {media_id}. Convite solicitado a @{COLABORADOR}.")
+    print(f"Publicado com sucesso: {media_id}." + (f" Convite solicitado a @{COLABORADOR}." if COLABORADOR else ""))
 
     if REPOST_TO_STORY_ON_PUBLISH:
         repostar_no_story(primeiro_url, primeiro_is_video, descricao=conteudo[0]["name"])

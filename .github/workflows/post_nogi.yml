@@ -1,0 +1,79 @@
+name: Instagram Auto Post (No Gi Culture)
+
+on:
+  schedule:
+    - cron: "20 2 * * *"     # 23:20 BRT / 18:20 LA
+    - cron: "50 4 * * *"     # 01:50 BRT / 20:50 LA
+    - cron: "15 7 * * *"     # 04:15 BRT / 23:15 LA
+    - cron: "3 9 * * *"      # 06:03 BRT / 01:03 LA
+    - cron: "20 12 * * *"    # 09:20 BRT / 04:20 LA
+    - cron: "30 15 * * *"    # 12:30 BRT / 07:30 LA
+    - cron: "15 17 * * *"    # 14:15 BRT / 09:15 LA
+    - cron: "40 19 * * *"    # 16:40 BRT / 11:40 LA
+    - cron: "10 22 * * *"    # 19:10 BRT / 14:10 LA
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Conferir a conta e a fila ou publicar um Reel"
+        type: choice
+        default: verificar
+        options:
+          - verificar
+          - publicar_um
+
+permissions:
+  contents: read
+concurrency:
+  group: instagram-post-nogi
+  cancel-in-progress: false
+
+jobs:
+  post:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      ((vars.NOGI_AUTO_POST || 'true') == 'true' &&
+      github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run posting script
+        env:
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.NOGI_GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GDRIVE_FOLDER_ID: ${{ secrets.NOGI_GDRIVE_FOLDER_ID }}
+          GDRIVE_POSTED_FOLDER_ID: ${{ secrets.NOGI_GDRIVE_POSTED_FOLDER_ID }}
+          IG_USER_ID: ${{ secrets.NOGI_IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.NOGI_IG_ACCESS_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PERFIL_DESTINO: "nogiplanet"
+          ROTULO_CONTA: "No Gi Culture"
+          PASTA_FILA_DRIVE: "nogiplanet_fila"
+          PASTA_POSTADOS_DRIVE: "nogiplanet_postados"
+          COLABORADOR_IG: ${{ vars.NOGI_COLABORADOR_IG }}
+          CAPTION_TOPIC: >-
+            a No Gi grappling post. Mention the technique, position or
+            submission if identifiable from the file name or context (guard
+            passes, submissions, takedowns, competition footage, training tips).
+          LEGENDA_BILINGUE: "true"
+          REPOST_TO_STORY_ON_PUBLISH: "false"
+          FORCAR_POST: "true"
+          MAX_POR_EXECUCAO: "1"
+          MODO: ${{ github.event_name != 'workflow_dispatch' && 'publicar_um' || inputs.modo }}
+        run: |
+          if [ "$MODO" = verificar ]; then
+            python instagram_auto_post.py --verificar
+          elif [ "$MODO" = publicar_um ]; then
+            python instagram_auto_post.py
+          else
+            echo 'Modo inválido. Use verificar ou publicar_um.' >&2
+            exit 1
+          fi
