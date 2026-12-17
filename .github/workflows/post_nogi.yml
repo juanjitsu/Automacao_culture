@@ -58,7 +58,7 @@ jobs:
           ROTULO_CONTA: "No Gi Culture"
           PASTA_FILA_DRIVE: "nogiplanet_fila"
           PASTA_POSTADOS_DRIVE: "nogiplanet_postados"
-          COLABORADOR_IG: ${{ vars.NOGI_COLABORADOR_IG }}
+          COLABORADOR_IG: "bjj_creative"
           CAPTION_TOPIC: >-
             a No Gi grappling post. Mention the technique, position or
             submission if identifiable from the file name or context (guard

@@ -37,4 +37,4 @@ O workflow `.github/workflows/post_nogi.yml` publica a fila `nogiplanet_fila` no
 | `NOGI_GDRIVE_FOLDER_ID` | ID da pasta `nogiplanet_fila` |
 | `NOGI_GDRIVE_POSTED_FOLDER_ID` | ID da pasta `nogiplanet_postados` |
 
-`ANTHROPIC_API_KEY` é o mesmo secret do Leglock. A variável `NOGI_AUTO_POST=false` pausa os disparos automáticos. A variável `NOGI_COLABORADOR_IG` define o perfil convidado para colaboração; se estiver vazia, o post sai sem convite.
+`ANTHROPIC_API_KEY` é o mesmo secret do Leglock. A variável `NOGI_AUTO_POST=false` pausa os disparos automáticos. O convite de colaboração vai para `@bjj_creative`, definido em `COLABORADOR_IG` dentro do workflow. Para trocar, edite essa linha; se ficar vazia, o post sai sem convite.
