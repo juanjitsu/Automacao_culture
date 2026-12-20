@@ -50,6 +50,8 @@ CAPTION_TOPIC = os.environ.get(
 )
 
 LEGENDA_BILINGUE = os.environ.get("LEGENDA_BILINGUE", "false").lower() == "true"
+# Emoji colocado no comeco de toda legenda (ex.: a coroa da marca). Vazio = nada.
+LEGENDA_EMOJI = os.environ.get("LEGENDA_EMOJI", "").strip()
 
 # Se "true", além do post no feed, republica automaticamente o mesmo conteúdo
 # (primeiro item, se for carrossel) nos Stories da mesma conta.
@@ -1100,6 +1102,8 @@ def main(drive, somente_prioridade=False):
             legenda = gerar_legenda(conteudo[0]["name"], legenda_original)
 
     legenda = remover_perfis_da_legenda(legenda)
+    if LEGENDA_EMOJI and legenda:
+        legenda = f"{LEGENDA_EMOJI} {legenda}"
     primeiro_url, primeiro_is_video = None, None
 
     if is_carrossel:
